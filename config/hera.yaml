@@ -1,0 +1,63 @@
+# Model and data
+model: google/gemma-7b
+data_path: dataset/math_10k.json
+output_dir: outputs/hera_gemma7b_math_k128
+seed: 42
+
+# Execution stages
+finetune: true
+evaluate: false
+
+train_config:
+  # The effective batch size is batch_size.
+  batch_size: 16
+  micro_batch_size: 1
+  num_epochs: 3
+  lr: 0.005
+  weight_decay: 0.0
+  max_length: 256
+  train_on_inputs: false
+
+  # Set to 0 to disable validation during training.
+  val_set_size: 0
+  eval_step: 200
+  save_step: 200
+  use_gradient_checkpointing: true
+
+  # HERA effective-rank objective.
+  effective_rank_loss_weight: 0.1
+  effective_rank_loss_warmup_steps: 100
+  effective_rank_log_steps: 100
+
+lora_config:
+  # HERA uses this value as the Kronecker factor size k.
+  rank: 128
+
+  # These fields are required when constructing the temporary PEFT layers.
+  # HERA does not apply LoRA scaling after replacing those layers.
+  lora_alpha: 128
+  lora_dropout: 0.0
+  dtype: bf16
+  use_dora: false
+
+  # qkv selects q_proj, k_proj, and v_proj.
+  target_modules: qkv
+  use_hera: true
+
+  # Memory and execution options.
+  use_hera_checkpoint: false
+  use_hera_detach_input: false
+  use_hera_inplace_add: true
+
+  # Keep this disabled to use the exact Cayley transform.
+  use_mixed_cayley: false
+  mixed_cayley_interval: 4
+
+test_config:
+  merge: true
+  merge_block_size: 1024
+  test_batch_size: 8
+
+  # Empty evaluates all datasets selected from data_path.
+  # Example: "0,1,2" evaluates only the listed dataset indices.
+  test_dataset_ids: ""
